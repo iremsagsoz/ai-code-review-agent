@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kod Analiz Asistanı</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+
+        .upload-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .file-input-wrapper {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .selected-file {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+
+        .analyze-btn {
+            display: block;
+            width: 200px;
+            margin: 20px auto 0;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid #4facfe;
+        }
+
+        .result-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .result-section {
+            margin-bottom: 20px;
+        }
+
+        .result-section h4 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+        }
+
+        .result-section h4::before {
+            content: "•";
+            color: #4facfe;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .result-content {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            line-height: 1.6;
+            color: #495057;
+        }
+
+        .suggestions-list, .issues-list, .security-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .suggestions-list li, .issues-list li, .security-list li {
+            background: white;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            border-left: 3px solid #28a745;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .issues-list li {
+            border-left-color: #dc3545;
+        }
+
+        .security-list li {
+            border-left-color: #ffc107;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
+            margin-top: 20px;
+        }
+
+        .history-section {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #e9ecef;
+        }
+
+        .history-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #6c757d;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .history-item h4 {
+            color: #495057;
+            margin-bottom: 5px;
+        }
+
+        .history-item p {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .analyze-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<script>
+function runAgent() {
+    window.location.href = "/agent/report/current";
+}
+</script>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Kod Analiz Asistanı</h1>
+            <p>Python kodunuzu yükleyin, AI destekli analiz sonuçlarını alın</p>
+        </div>
+
+        <div class="main-content">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="upload-section">
+                    <h2>📁 Kod Dosyası Yükle</h2>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="codeFile" name="file" class="file-input" accept=".py" required>
+                        <label for="codeFile" class="file-input-label">
+                            📂 Dosya Seç
+                        </label>
+                    </div>
+                    <div id="selectedFile" class="selected-file" style="display: none;"></div>
+                    <button type="submit" class="analyze-btn" id="analyzeBtn">
+                        🔍 Analiz Et
+                    </button>
+                </div>
+            </form>
+            <!-- ================= AI AGENT ================= -->
+
+<div class="upload-section">
+
+    <h2>🤖 AI Agent ile Proje Analizi</h2>
+
+    <form action="/agent/report" method="GET">
+<button
+    type="button"
+    class="analyze-btn"
+    onclick="runAgent()">
+    🤖 Projeyi Agent ile Analiz Et
+</button>
+
+    </form>
+
+</div>
+
+<!-- =========================================== -->
+
+            <div id="loading" class="loading" style="display: none;">
+                
+                <div class="spinner"></div>
+                <p>Kodunuz analiz ediliyor, lütfen bekleyin...</p>
+            </div>
+
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+
+            <div id="resultsSection" class="results-section" style="display: none;">
+                <div class="result-card">
+                    <h3>📊 Analiz Özeti</h3>
+                    <div class="result-section">
+                        <div class="result-content" id="summary"></div>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <h3>💡 İyileştirme Önerileri</h3>
+                    <div class="result-section">
+                        <ul class="suggestions-list" id="suggestions"></ul>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <h3>⚠️ Tespit Edilen Sorunlar</h3>
+                    <div class="result-section">
+                        <ul class="issues-list" id="issues"></ul>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <h3>🔒 Güvenlik Endişeleri</h3>
+                    <div class="result-section">
+                        <ul class="security-list" id="security"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <h2>📚 Analiz Geçmişi</h2>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('codeFile');
+            const selectedFile = document.getElementById('selectedFile');
+            const uploadForm = document.getElementById('uploadForm');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const loading = document.getElementById('loading');
+            const resultsSection = document.getElementById('resultsSection');
+            const errorMessage = document.getElementById('errorMessage');
+            const historyList = document.getElementById('historyList');
+
+            // Dosya seçimi
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    selectedFile.textContent = `Seçilen dosya: ${file.name}`;
+                    selectedFile.style.display = 'block';
+                } else {
+                    selectedFile.style.display = 'none';
+                }
+            });
+
+            // Form gönderimi
+            uploadForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const file = fileInput.files[0];
+                if (!file) {
+                    showError('Lütfen bir Python dosyası seçin.');
+                    return;
+                }
+
+                if (!file.name.endsWith('.py')) {
+                    showError('Sadece Python (.py) dosyaları kabul edilir.');
+                    return;
+                }
+
+                // UI durumunu güncelle
+                analyzeBtn.disabled = true;
+                loading.style.display = 'block';
+                resultsSection.style.display = 'none';
+                errorMessage.style.display = 'none';
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+
+                    const response = await fetch('/analyze', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        displayResults(result.result);
+                        loadHistory(); // Geçmişi yenile
+                    } else {
+                        showError(result.error || 'Analiz sırasında bir hata oluştu.');
+                    }
+                } catch (error) {
+                    showError('Sunucu ile bağlantı kurulamadı: ' + error.message);
+                } finally {
+                    analyzeBtn.disabled = false;
+                    loading.style.display = 'none';
+                }
+            });
+
+            function displayResults(result) {
+                // Özet
+                document.getElementById('summary').textContent = result.summary;
+
+                // Öneriler
+                const suggestionsList = document.getElementById('suggestions');
+                suggestionsList.innerHTML = '';
+                if (result.suggestions && result.suggestions.length > 0) {
+                    result.suggestions.forEach(suggestion => {
+                        const li = document.createElement('li');
+                        li.textContent = suggestion;
+                        suggestionsList.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'Herhangi bir iyileştirme önerisi bulunamadı.';
+                    suggestionsList.appendChild(li);
+                }
+
+                // Sorunlar
+                const issuesList = document.getElementById('issues');
+                issuesList.innerHTML = '';
+                if (result.issues && result.issues.length > 0) {
+                    result.issues.forEach(issue => {
+                        const li = document.createElement('li');
+                        li.textContent = issue;
+                        issuesList.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'Herhangi bir sorun tespit edilmedi.';
+                    issuesList.appendChild(li);
+                }
+
+                // Güvenlik endişeleri
+                const securityList = document.getElementById('security');
+                securityList.innerHTML = '';
+                if (result.security_concerns && result.security_concerns.length > 0) {
+                    result.security_concerns.forEach(concern => {
+                        const li = document.createElement('li');
+                        li.textContent = concern;
+                        securityList.appendChild(li);
+                    });
+                } else {
+                    const li = document.createElement('li');
+                    li.textContent = 'Herhangi bir güvenlik endişesi tespit edilmedi.';
+                    securityList.appendChild(li);
+                }
+
+                resultsSection.style.display = 'block';
+                resultsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+            }
+
+            async function loadHistory() {
+                try {
+                    const response = await fetch('/history');
+                    const history = await response.json();
+                    
+                    historyList.innerHTML = '';
+                    if (history.length === 0) {
+                        historyList.innerHTML = '<p style="text-align: center; color: #6c757d;">Henüz analiz geçmişi yok.</p>';
+                        return;
+                    }
+
+                    history.forEach(item => {
+                        const historyItem = document.createElement('div');
+                        historyItem.className = 'history-item';
+                        historyItem.innerHTML = `
+                            <h4>${item.filename}</h4>
+                            <p>Analiz tarihi: ${new Date(item.created_at).toLocaleString('tr-TR')}</p>
+                        `;
+                        historyItem.addEventListener('click', () => {
+                            displayResults(item.result);
+                        });
+                        historyList.appendChild(historyItem);
+                    });
+                } catch (error) {
+                    console.error('Geçmiş yüklenirken hata:', error);
+                }
+            }
+
+            // Sayfa yüklendiğinde geçmişi yükle
+            loadHistory();
+        });
+    </script>
+</body>
+</html> 

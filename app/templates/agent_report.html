@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Code Review Agent Report</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            margin: 0;
+            padding: 30px;
+            color: #2d3748;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            flex: 1;
+            min-width: 180px;
+            background: #edf2f7;
+            padding: 18px;
+            border-radius: 12px;
+        }
+
+        .stat h2 {
+            margin: 0;
+            font-size: 32px;
+            color: #4c51bf;
+        }
+
+        .file-title {
+            color: #4c51bf;
+            margin-bottom: 6px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+
+        .success {
+            background: #c6f6d5;
+        }
+
+        .failed {
+            background: #fed7d7;
+        }
+
+        ul {
+            padding-left: 22px;
+        }
+
+        .steps li {
+            margin-bottom: 8px;
+        }
+
+        .section-title {
+            margin-top: 18px;
+            color: #2d3748;
+        }
+
+        .error {
+            color: #c53030;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <h1>🤖 AI Code Review Agent Report</h1>
+        <p>Proje yolu: {{ result.project_path }}</p>
+    </div>
+
+    <div class="card">
+        <h2>📊 Proje Özeti</h2>
+        <div class="stats">
+            <div class="stat">
+                <h2>{{ result.total_python_files }}</h2>
+                <p>Bulunan Python Dosyası</p>
+            </div>
+
+            <div class="stat">
+                <h2>{{ result.analyzed_files }}</h2>
+                <p>İşlenen Dosya</p>
+            </div>
+
+            <div class="stat">
+                <h2>{{ result.successful_files }}</h2>
+                <p>Başarılı Analiz</p>
+            </div>
+
+            <div class="stat">
+                <h2>{{ result.failed_files }}</h2>
+                <p>Başarısız Analiz</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🧠 Agent Adımları</h2>
+        <ul class="steps">
+            {% for step in result.agent_steps %}
+                <li>✅ {{ step }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    {% for item in result.results %}
+        <div class="card">
+            <h2 class="file-title">📄 {{ item.relative_path }}</h2>
+
+            <span class="badge">{{ item.file_type }}</span>
+            <span class="badge">{{ item.file_size }} byte</span>
+
+            {% if item.status == "success" %}
+                <span class="badge success">success</span>
+            {% else %}
+                <span class="badge failed">failed</span>
+            {% endif %}
+
+            {% if item.status == "success" %}
+                <h3 class="section-title">📌 Özet</h3>
+                <p>{{ item.summary }}</p>
+
+                <h3 class="section-title">💡 Öneriler</h3>
+                {% if item.suggestions %}
+                    <ul>
+                        {% for suggestion in item.suggestions %}
+                            <li>{{ suggestion }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>Öneri bulunamadı.</p>
+                {% endif %}
+
+                <h3 class="section-title">⚠️ Sorunlar</h3>
+                {% if item.issues %}
+                    <ul>
+                        {% for issue in item.issues %}
+                            <li>{{ issue }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>Sorun bulunamadı.</p>
+                {% endif %}
+
+                <h3 class="section-title">🔒 Güvenlik Endişeleri</h3>
+                {% if item.security_concerns %}
+                    <ul>
+                        {% for concern in item.security_concerns %}
+                            <li>{{ concern }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>Güvenlik endişesi bulunamadı.</p>
+                {% endif %}
+            {% else %}
+                <p class="error">{{ item.error }}</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+
+</div>
+</body>
+</html>

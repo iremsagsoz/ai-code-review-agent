@@ -1,0 +1,26 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment variables
+.env
+.env.save
+
+# Coverage
+htmlcov/
+.coverage
+
+# Local data
+analysis_history.json
+
+# IDE
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
